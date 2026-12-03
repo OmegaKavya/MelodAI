@@ -126,9 +126,11 @@ export default function Timeline({ energy, duration, spectrogram, window: win, a
     <Panel className="timeline" aria-labelledby="timeline-heading">
       <h2 id="timeline-heading">The track, second by second</h2>
       <p className="note">
-        The image is what the model is shown; the line over it is what the
-        model returns for each 0.96 second window. Same axis, so a drop in the
-        line sits directly under the moment that caused it.
+        The image is a picture of the first 30 seconds of sound, drawn for you
+        to read: the model works from its own representation of the audio, not
+        from this image. The line over it is what the model returns for each
+        0.96 second window. Same axis, so a drop in the line sits under the
+        moment that caused it.
       </p>
 
       {audioUrl && (
