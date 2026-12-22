@@ -9,7 +9,6 @@ import io
 import re
 
 import numpy as np
-import pytest
 import soundfile as sf
 
 from melodai.runtime import pretty_title
@@ -34,11 +33,17 @@ def encoded(suffix, seconds=2):
     return buffer.getvalue()
 
 
-@pytest.mark.parametrize("suffix", sorted(main.ALLOWED))
-def test_every_allowed_format_decodes(suffix):
-    y, y16 = main._decode(encoded(suffix))
-    assert abs(len(y) - 2 * main.SPECTROGRAM_RATE) < main.SPECTROGRAM_RATE // 10
-    assert len(y16) > 0
+def test_every_allowed_format_decodes():
+    failed = []
+    for suffix in sorted(main.ALLOWED):
+        try:
+            y, y16 = main._decode(encoded(suffix))
+        except Exception as error:  # noqa: BLE001 - reported with its format
+            failed.append(f"{suffix}: {error!r}")
+            continue
+        if abs(len(y) - 2 * main.SPECTROGRAM_RATE) >= main.SPECTROGRAM_RATE // 10 or not len(y16):
+            failed.append(f"{suffix}: decoded {len(y)} and {len(y16)} samples")
+    assert not failed, failed
 
 
 def test_the_messages_name_exactly_the_allowed_formats():

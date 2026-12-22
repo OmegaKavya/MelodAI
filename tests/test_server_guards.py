@@ -31,9 +31,10 @@ def upload(name, body=b"not really audio"):
 
 
 # M4A and AAC included: an upload is decoded from memory, where neither can be.
-@pytest.mark.parametrize("name", ["notes.txt", "blob", "song.mp3.exe", "song.m4a", "song.aac"])
-def test_disallowed_or_missing_extensions_are_refused(name):
-    assert upload(name).status_code == 415
+def test_disallowed_or_missing_extensions_are_refused():
+    names = ["notes.txt", "blob", "song.mp3.exe", "song.m4a", "song.aac"]
+    statuses = {name: upload(name).status_code for name in names}
+    assert statuses == dict.fromkeys(names, 415)
 
 
 def test_an_oversized_text_file_is_refused_without_reading_it(monkeypatch):
