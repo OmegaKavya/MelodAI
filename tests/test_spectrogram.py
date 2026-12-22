@@ -106,7 +106,9 @@ def test_short_audio_is_used_whole_rather_than_padded():
 
 @pytest.mark.skipif(not os.path.exists("models/best_model.h5"), reason="model not present")
 def test_the_model_accepts_what_this_module_produces():
-    import tensorflow as tf
+    # Serving carries no TensorFlow, so this runs only in the training
+    # environment and skips cleanly everywhere else.
+    tf = pytest.importorskip("tensorflow")
 
     model = tf.keras.models.load_model("models/best_model.h5", compile=False)
     batch = np.stack([to_model_input(hybrid_image(tone(), SR))])
