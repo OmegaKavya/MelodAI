@@ -44,7 +44,7 @@ Upload a track and it shows the working, not just a label.
 
 - **Energy**, averaged over every 0.96 second window. The one prediction the data supports.
 - **Energy through the track**, so a build or a drop is visible rather than averaged away.
-- **What the network hears**: the highest-scoring AudioSet classes from YAMNet's final layer, with the ones every piece of music scores on removed. A party track reads *Dance music, Disco, House, Techno*; a ballad reads *Singing, Lullaby, Music of Asia*.
+- **What the network hears**: the highest-scoring AudioSet classes from YAMNet's final layer, with broad labels such as Music and Speech left off. These are general sound classes and the scores are low: across the 131 corpus songs the strongest listed class has a median of under 4%, so a few odd names are normal. A party track reads *Dance music, Disco, House, Techno*; a ballad reads *Singing, Lullaby, Music of Asia*. Neither the verdict nor the closest songs use these names.
 - **Closest songs in the corpus**, by cosine similarity in the embedding space. Not a genre lookup; this is what "sounds alike" means to the model.
 - **Where it lands** on the corpus map: the map is a UMAP fitted on the corpus, and an upload is positioned at the similarity-weighted average of its five nearest songs. That agrees with re-running the projection to within about 13% of the map's width, so the star marks a neighbourhood, not an exact point.
 - **The project's own spectrogram encoding**: red percussive, green harmonic plus chroma, blue mel plus spectral contrast.
@@ -124,7 +124,7 @@ python scripts/build_app_assets.py            # energy model, corpus, projector
 python scripts/evaluate_song_level.py         # honest per-song evaluation
 python scripts/experiment_taxonomy.py         # the grouping sweep
 pytest tests/                                 # 32 tests, one needing TensorFlow
-(cd web && npm test)                          # 14 tests
+(cd web && npm test)                          # 16 tests
 ```
 
 ---

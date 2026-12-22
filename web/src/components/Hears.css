@@ -2,7 +2,7 @@
 
 .hears-list li {
   display: grid;
-  grid-template-columns: minmax(0, 11rem) 1fr 2.6rem;
+  grid-template-columns: minmax(0, 11rem) 1fr 3.2rem;
   align-items: center;
   gap: 0.75rem;
 }
@@ -20,6 +20,8 @@
 .hears-bar {
   display: block;
   height: 100%;
+  /* The weakest matches would otherwise vanish. */
+  min-width: 2px;
   border-radius: 2px;
   background: linear-gradient(90deg, var(--gold-deep), var(--gold));
 }
@@ -32,5 +34,5 @@
 }
 
 @media (max-width: 520px) {
-  .hears-list li { grid-template-columns: minmax(0, 8rem) 1fr 2.4rem; }
+  .hears-list li { grid-template-columns: minmax(0, 8rem) 1fr 3.2rem; }
 }
