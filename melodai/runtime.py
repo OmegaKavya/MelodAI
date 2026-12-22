@@ -21,7 +21,7 @@ the same and was checked against it, not assumed:
     any current scikit-learn. That bug is live in the Streamlit build.
 
 The point of all three is the same: serving should not need a 600 MB
-training framework to replay four matrix multiplies.
+training framework to replay three matrix multiplies.
 """
 import csv
 import os

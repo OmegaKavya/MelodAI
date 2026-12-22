@@ -1,7 +1,7 @@
 """Export the energy head as plain arrays, so serving needs no TensorFlow.
 
 The head is BatchNorm -> Dense(256, relu) -> Dense(128, relu) -> Dense(2,
-softmax): 299k parameters and four matrix multiplies. TensorFlow was in the
+softmax): 299k parameters and three matrix multiplies. TensorFlow was in the
 serving stack only to replay that arithmetic, and it brought numpy<2,
 protobuf<5 and a Python ceiling with it.
 

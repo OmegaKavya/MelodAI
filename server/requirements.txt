@@ -1,4 +1,4 @@
-# Serving only. No TensorFlow: the energy head is four matrix multiplies in
+# Serving only. No TensorFlow: the energy head is three matrix multiplies in
 # NumPy and YAMNet runs from a vendored .tflite build, which together removed
 # the numpy<2 / protobuf<5 / Python<=3.12 constraint knot the training stack
 # imposed. Verified on Python 3.12 and 3.13.

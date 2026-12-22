@@ -10,7 +10,7 @@ import "./Progress.css";
 const STAGES = [
   { label: "Decoding audio", detail: "resampled to 16 kHz mono" },
   { label: "Running YAMNet", detail: "1024 numbers per 0.96s window" },
-  { label: "Reading energy", detail: "four matrix multiplies per window" },
+  { label: "Reading energy", detail: "three matrix multiplies per window" },
   { label: "Drawing the spectrogram", detail: "percussive, harmonic, mel" },
 ];
 

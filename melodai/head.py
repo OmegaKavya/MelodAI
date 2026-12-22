@@ -1,6 +1,6 @@
 """The energy head, as arithmetic.
 
-Four matrix multiplies over a 1024-dimensional YAMNet embedding. Kept
+Three matrix multiplies over a 1024-dimensional YAMNet embedding. Kept
 separate from the training code because this is the only part that has to
 run on the server, and it depends on nothing but NumPy.
 """

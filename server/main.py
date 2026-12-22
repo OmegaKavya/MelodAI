@@ -1,7 +1,7 @@
 """HTTP API for MelodAI.
 
 One analysis endpoint, one corpus endpoint. Everything heavy is loaded once
-at startup and shared; a request does signal processing and four matrix
+at startup and shared; a request does signal processing and three matrix
 multiplies, nothing more.
 
 The spectrogram leaves here as raw bytes rather than a rendered PNG. The
