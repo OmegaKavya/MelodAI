@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import Panel from "./Panel.jsx";
+import { nextIndex } from "../mapNav.js";
 import "./MoodMap.css";
 
 const W = 900;
@@ -17,7 +18,11 @@ const MOODS = [
 // That is not a rendering artefact, it is the result.
 export default function MoodMap({ corpus, position }) {
   const [hover, setHover] = useState(null);
+  // The one point that sits in the tab order. Arrow keys move it, so the
+  // whole plot costs a keyboard user a single Tab stop rather than 131.
+  const [active, setActive] = useState(0);
   const wrapRef = useRef(null);
+  const svgRef = useRef(null);
 
   const { points, project } = useMemo(() => {
     if (!corpus.length) return { points: [], project: () => [0, 0] };
@@ -34,6 +39,16 @@ export default function MoodMap({ corpus, position }) {
   }, [corpus, position]);
 
   if (!corpus.length) return null;
+
+  const onKeyDown = (event) => {
+    const to = nextIndex(points.map((s) => s.xy), active, event.key);
+    // Not a movement key, or already at the edge: leave the browser's own
+    // handling (page scroll, Tab) alone.
+    if (to === active && !["Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    setActive(to);
+    svgRef.current.querySelectorAll("circle")[to].focus();
+  };
   const me = position ? project(position[0], position[1]) : null;
 
   return (
@@ -43,7 +58,7 @@ export default function MoodMap({ corpus, position }) {
         Each dot is one of the 131 Hindi film songs the model was fitted on.
         Songs that sound alike to the network sit near each other; the axes
         themselves carry no units, which is normal for a projection of this
-        kind. Hover any dot to see the song.
+        kind. Hover any dot, or Tab to the plot and use the arrow keys, to see the song.
       </p>
       <p className="map-look">
         <b>What to look for.</b> The gold cluster pulls away from the rest:
@@ -70,17 +85,23 @@ export default function MoodMap({ corpus, position }) {
       </ul>
 
       <div className="map-wrap" ref={wrapRef}>
-        <svg viewBox={`0 0 ${W} ${H}`} className="map-svg" role="img"
-          aria-label="Scatter plot of the song corpus coloured by mood, with energetic songs separating from peaceful and emotional, which overlap.">
+        <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="map-svg" role="group"
+          aria-label="Scatter plot of the song corpus coloured by mood, with energetic songs separating from peaceful and emotional, which overlap. Tab to the plot, then use the arrow keys to move between songs."
+          onKeyDown={onKeyDown}>
           {points.map((s, i) => (
             <circle
               key={`${s.title}-${i}`}
               cx={s.xy[0]} cy={s.xy[1]} r="5.5"
               fill={`var(--mood-${s.mood})`}
               stroke="var(--ink)" strokeWidth="2"
-              opacity={hover && hover.title !== s.title ? 0.35 : 0.92}
-              onMouseEnter={() => setHover(s)}
+              opacity={hover && hover.index !== i ? 0.35 : 0.92}
+              role="img"
+              aria-label={`${s.title}, ${s.mood}`}
+              tabIndex={i === active ? 0 : -1}
+              onMouseEnter={() => setHover({ ...s, index: i })}
               onMouseLeave={() => setHover(null)}
+              onFocus={() => { setActive(i); setHover({ ...s, index: i }); }}
+              onBlur={() => setHover(null)}
             />
           ))}
 
@@ -109,8 +130,15 @@ export default function MoodMap({ corpus, position }) {
   );
 }
 
+// Centred over its dot, except near either side, where a centred label would
+// run off the plot and be clipped.
 function tipStyle([x, y]) {
-  return { left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` };
+  const across = x < W * 0.15 ? "-10%" : x > W * 0.85 ? "-90%" : "-50%";
+  return {
+    left: `${(x / W) * 100}%`,
+    top: `${(y / H) * 100}%`,
+    transform: `translate(${across}, calc(-100% - 12px))`,
+  };
 }
 
 // A five pointed star, as a path, so the marker is not an emoji.

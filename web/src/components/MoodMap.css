@@ -27,6 +27,9 @@
 .map-svg { width: 100%; height: auto; display: block; }
 .map-svg circle { transition: opacity 120ms ease; cursor: pointer; }
 
+.map-svg circle:focus { outline: none; }
+.map-svg circle:focus-visible { stroke: var(--text); stroke-width: 3.5; }
+
 .map-me { pointer-events: none; }
 
 .map-tip {

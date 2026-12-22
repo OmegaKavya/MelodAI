@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { nextIndex } from "./mapNav.js";
+
+test("an arrow prefers the point on its own line over a nearer one off to the side", () => {
+  // From the origin, rightwards: [3, 0] is in line, [1, 3] is nearer along x
+  // but a row away.
+  const xy = [[0, 0], [1, 3], [3, 0]];
+  assert.equal(nextIndex(xy, 0, "ArrowRight"), 2);
+});
+
+test("ArrowUp looks toward smaller y, as drawn on screen", () => {
+  const xy = [[0, 0], [0, -4], [0, 4]];
+  assert.equal(nextIndex(xy, 0, "ArrowUp"), 1);
+  assert.equal(nextIndex(xy, 0, "ArrowDown"), 2);
+});
+
+test("an arrow with nothing beyond stays put, and other keys are ignored", () => {
+  const xy = [[0, 0], [5, 0]];
+  assert.equal(nextIndex(xy, 1, "ArrowRight"), 1);
+  assert.equal(nextIndex(xy, 0, "a"), 0);
+});
+
+test("Home and End go to the leftmost and rightmost points", () => {
+  const xy = [[2, 0], [-7, 3], [9, -1], [4, 4]];
+  assert.equal(nextIndex(xy, 0, "Home"), 1);
+  assert.equal(nextIndex(xy, 0, "End"), 2);
+});
+
+test("arrows alone can reach every song on the real map", () => {
+  const corpus = JSON.parse(readFileSync(new URL("./corpus.json", import.meta.url)));
+  const xy = corpus.map((s) => [s.x, -s.y]);
+  const seen = new Set([0]);
+  const queue = [0];
+  while (queue.length) {
+    const at = queue.pop();
+    for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]) {
+      const to = nextIndex(xy, at, key);
+      if (!seen.has(to)) {
+        seen.add(to);
+        queue.push(to);
+      }
+    }
+  }
+  assert.equal(seen.size, corpus.length);
+});
