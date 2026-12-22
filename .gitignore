@@ -43,6 +43,9 @@ logs/
 # Environment/secrets
 .env
 .env.*
+# The public API address for the Firebase build. A URL, not a secret, and a
+# fresh clone cannot build a working client without it.
+!web/.env.firebase
 
 # Project data and generated artifacts
 # Raw audio and derived spectrograms are large; keep them out of git

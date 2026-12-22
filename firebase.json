@@ -32,6 +32,9 @@
           }
         ]
       }
+    ],
+    "predeploy": [
+      "npm --prefix web run build:firebase"
     ]
   }
 }
