@@ -7,10 +7,9 @@ COPY web/ ./
 RUN npm run build
 
 FROM python:3.12-slim
-# librosa falls back to audioread for formats libsndfile cannot decode.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
-    && rm -rf /var/lib/apt/lists/*
+# No system audio tools: uploads are decoded from memory by libsndfile, which
+# the soundfile wheel bundles. librosa reaches ffmpeg only when given a file
+# path, which this server never does.
 
 # Hugging Face Spaces runs the container as a non-root user, and numba needs a
 # writable cache directory or it fails on first import.
