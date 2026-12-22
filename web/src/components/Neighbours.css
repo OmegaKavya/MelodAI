@@ -34,7 +34,7 @@
 .neighbours-score {
   font-family: var(--display);
   font-size: 0.92rem;
-  color: var(--gold);
+  color: var(--gold-text);
   min-width: 3ch;
   text-align: right;
 }

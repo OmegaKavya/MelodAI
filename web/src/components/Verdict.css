@@ -19,6 +19,11 @@
   50% { opacity: 1; transform: scale(1.12); }
 }
 
+.verdict .foil {
+  --gold-bright: var(--foil-read-bright);
+  --foil-hot: var(--foil-read-hot);
+}
+
 .verdict-grid {
   position: relative;
   display: grid;

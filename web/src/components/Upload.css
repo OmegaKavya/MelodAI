@@ -22,7 +22,8 @@
   background: rgba(233, 180, 76, 0.09);
 }
 
-.ticket.working { opacity: 0.75; }
+/* Only the ornament dims. The words beside it still have to be read. */
+.ticket.working .ticket-stub { opacity: 0.6; }
 
 /* The perforated stub. The notches are two radial gradients punched out of
    the divider so it reads as torn rather than drawn. */
@@ -66,8 +67,8 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ink);
-  background: linear-gradient(96deg, var(--gold-deep), var(--gold-bright) 45%, var(--gold));
+  color: var(--on-gold);
+  background: linear-gradient(96deg, var(--gold-edge), var(--gold-bright) 45%, var(--gold));
   border: 0;
   border-radius: 2px;
   padding: 0.6rem 1.3rem;
@@ -137,7 +138,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-text);
   background: none;
   border: 1px solid var(--rule);
   border-radius: 2px;
@@ -146,7 +147,7 @@
   transition: border-color 140ms ease, color 140ms ease;
 }
 
-.ticket-ghost:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-bright); }
+.ticket-ghost:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-text-hover); }
 .ticket-ghost:disabled { opacity: 0.45; cursor: progress; }
 .ticket-ghost:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 

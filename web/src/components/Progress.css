@@ -15,12 +15,14 @@
   gap: 0.7rem;
   font-size: 0.86rem;
   color: var(--text-3);
-  opacity: 0.45;
-  transition: opacity 300ms var(--ease), color 300ms var(--ease);
+  transition: color 300ms var(--ease);
 }
 
-.progress-stages li.active { opacity: 1; color: var(--text); }
-.progress-stages li.done { opacity: 0.8; }
+.progress-stages li.active { color: var(--text); }
+.progress-stages li.done { color: var(--text-2); }
+/* Stages still to come are told apart by their grey and hollow pip, not by
+   fading the words. */
+.progress-stages li:not(.active):not(.done) .pip { background: none; border: 1px solid var(--text-3); }
 
 .pip {
   width: 8px; height: 8px;

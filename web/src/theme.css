@@ -27,8 +27,18 @@
 
   --text: #f6ece2;
   --text-2: #c9b4a8;
-  --text-3: #937d74;
+  --text-3: #998379;
+  /* Gold as lettering. Fills and lines keep --gold; on paper that is too pale
+     to read as small text. */
+  --gold-text: var(--gold);
+  --gold-text-hover: var(--gold-bright);
+  /* The primary button: its label, and the darkest end of its gradient. */
+  --on-gold: var(--ink);
+  --gold-edge: var(--gold-deep);
   --error-text: #f3b8bf;
+  /* The light stops of foil lettering that has to be read, not the logo. */
+  --foil-read-bright: var(--gold-bright);
+  --foil-read-hot: var(--foil-hot);
   --rule: rgba(233, 180, 76, 0.26);
   --rule-soft: rgba(233, 180, 76, 0.12);
 
@@ -69,8 +79,14 @@
 
     --text: #241219;
     --text-2: #5b4a44;
-    --text-3: #87726a;
+    --text-3: #6f5c55;
+    --gold-text: var(--gold-deep);
+    --gold-text-hover: #5c3f07;
+    --on-gold: #241219;
+    --gold-edge: var(--gold);
     --error-text: #8f1724;
+    --foil-read-bright: var(--gold);
+    --foil-read-hot: var(--gold);
     --rule: rgba(125, 86, 10, 0.32);
     --rule-soft: rgba(125, 86, 10, 0.16);
 
@@ -103,8 +119,14 @@
 
   --text: #241219;
   --text-2: #5b4a44;
-  --text-3: #87726a;
+  --text-3: #6f5c55;
+  --gold-text: var(--gold-deep);
+  --gold-text-hover: #5c3f07;
+  --on-gold: #241219;
+  --gold-edge: var(--gold);
   --error-text: #8f1724;
+  --foil-read-bright: var(--gold);
+  --foil-read-hot: var(--gold);
   --rule: rgba(125, 86, 10, 0.32);
   --rule-soft: rgba(125, 86, 10, 0.16);
 
@@ -159,7 +181,7 @@ body::after {
 
 h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.15; margin: 0; }
 
-a { color: var(--gold); }
+a { color: var(--gold-text); }
 
 /* Gold leaf. A flat gold reads as mustard; the highlight band is what makes
    it read as metal. */
@@ -206,7 +228,7 @@ a { color: var(--gold); }
   font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-text);
 }
 
 .deva { font-family: var(--deva); }
