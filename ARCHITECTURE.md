@@ -162,8 +162,8 @@ reports.
 
 ### Transfer learning
 
-The from-scratch network reaches 97% training accuracy against 63%
-validation. That 34 point gap is not a regularisation problem to tune away:
+The from-scratch network's training accuracy sits about 34 points above its
+validation accuracy. That gap is not a regularisation problem to tune away:
 a 4.8M parameter network is being asked to learn what edges and textures are
 from 844 images. `scripts/train_transfer.py` fits a head on an
 ImageNet-pretrained EfficientNetB0 instead, freezing the backbone first and
@@ -175,7 +175,7 @@ All three models, scored per song on the identical 25-song clean holdout:
 | | overall | 95% CI | emotional | energetic | peaceful | train/val gap |
 |---|---|---|---|---|---|---|
 | original | 64.0% | 45-80% | 100% | 100% | **0%** | - |
-| from scratch, fixed data | 64.0% | 45-80% | 45% | 100% | 67% | 98% / 64% |
+| from scratch, fixed data | 64.0% | 45-80% | 45% | 100% | 67% | 34 points |
 | transfer + fine-tune | 60.0% | 41-77% | 45% | 100% | 56% | **54% / 62%** |
 
 The transfer row reports **60%, measured on reload**. The training run
