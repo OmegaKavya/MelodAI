@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { nextIndex } from "./mapNav.js";
+import { keyTarget, nextIndex, pointState, shownIndex } from "./mapNav.js";
 
 test("an arrow prefers the point on its own line over a nearer one off to the side", () => {
   // From the origin, rightwards: [3, 0] is in line, [1, 3] is nearer along x
@@ -44,4 +44,32 @@ test("arrows alone can reach every song on the real map", () => {
     }
   }
   assert.equal(seen.size, corpus.length);
+});
+
+test("a modified arrow is left to the browser", () => {
+  const xy = [[0, 0], [5, 0]];
+  assert.equal(keyTarget(xy, 1, { key: "ArrowLeft" }), 0);
+  for (const modifier of ["altKey", "ctrlKey", "metaKey", "shiftKey"]) {
+    assert.equal(keyTarget(xy, 1, { key: "ArrowLeft", [modifier]: true }), null, modifier);
+  }
+});
+
+test("a movement key at the edge is still handled, any other key is not", () => {
+  const xy = [[0, 0], [5, 0]];
+  assert.equal(keyTarget(xy, 1, { key: "ArrowRight" }), 1);
+  assert.equal(keyTarget(xy, 1, { key: "Tab" }), null);
+});
+
+test("the focused song comes back after the pointer crosses the map", () => {
+  let state = { hovered: null, focused: null };
+  const after = (type, index) => {
+    state = pointState(state, { type, index });
+    return shownIndex(state);
+  };
+  assert.equal(after("focus", 0), 0);
+  assert.equal(after("enter", 5), 5);
+  assert.equal(after("leave"), 0);
+  assert.equal(after("enter", 5), 5);
+  assert.equal(after("blur"), 5);
+  assert.equal(after("leave"), null);
 });

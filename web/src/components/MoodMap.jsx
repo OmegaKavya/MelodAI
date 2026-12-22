@@ -1,6 +1,6 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useReducer, useRef, useState } from "react";
 import Panel from "./Panel.jsx";
-import { nextIndex } from "../mapNav.js";
+import { keyTarget, pointState, shownIndex } from "../mapNav.js";
 import "./MoodMap.css";
 
 const W = 900;
@@ -17,7 +17,7 @@ const MOODS = [
 // on. Energetic separates; peaceful and emotional sit on top of each other.
 // That is not a rendering artefact, it is the result.
 export default function MoodMap({ corpus, position }) {
-  const [hover, setHover] = useState(null);
+  const [pointed, dispatch] = useReducer(pointState, { hovered: null, focused: null });
   // The one point that sits in the tab order. Arrow keys move it, so the
   // whole plot costs a keyboard user a single Tab stop rather than 131.
   const [active, setActive] = useState(0);
@@ -40,11 +40,13 @@ export default function MoodMap({ corpus, position }) {
 
   if (!corpus.length) return null;
 
+  const shown = shownIndex(pointed);
+  const tip = shown === null ? null : points[shown];
+
   const onKeyDown = (event) => {
-    const to = nextIndex(points.map((s) => s.xy), active, event.key);
-    // Not a movement key, or already at the edge: leave the browser's own
-    // handling (page scroll, Tab) alone.
-    if (to === active && !["Home", "End"].includes(event.key)) return;
+    const to = keyTarget(points.map((s) => s.xy), active, event);
+    if (to === null) return;
+    // Including at the edge: inside a listbox the arrows do not scroll the page.
     event.preventDefault();
     setActive(to);
     svgRef.current.querySelectorAll("circle")[to].focus();
@@ -85,7 +87,7 @@ export default function MoodMap({ corpus, position }) {
       </ul>
 
       <div className="map-wrap" ref={wrapRef}>
-        <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="map-svg" role="group"
+        <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="map-svg" role="listbox"
           aria-label="Scatter plot of the song corpus coloured by mood, with energetic songs separating from peaceful and emotional, which overlap. Tab to the plot, then use the arrow keys to move between songs."
           onKeyDown={onKeyDown}>
           {points.map((s, i) => (
@@ -94,28 +96,31 @@ export default function MoodMap({ corpus, position }) {
               cx={s.xy[0]} cy={s.xy[1]} r="5.5"
               fill={`var(--mood-${s.mood})`}
               stroke="var(--ink)" strokeWidth="2"
-              opacity={hover && hover.index !== i ? 0.35 : 0.92}
-              role="img"
+              opacity={shown !== null && shown !== i ? 0.35 : 0.92}
+              role="option"
               aria-label={`${s.title}, ${s.mood}`}
+              aria-selected={i === active}
+              aria-posinset={i + 1}
+              aria-setsize={points.length}
               tabIndex={i === active ? 0 : -1}
-              onMouseEnter={() => setHover({ ...s, index: i })}
-              onMouseLeave={() => setHover(null)}
-              onFocus={() => { setActive(i); setHover({ ...s, index: i }); }}
-              onBlur={() => setHover(null)}
+              onMouseEnter={() => dispatch({ type: "enter", index: i })}
+              onMouseLeave={() => dispatch({ type: "leave" })}
+              onFocus={() => { setActive(i); dispatch({ type: "focus", index: i }); }}
+              onBlur={() => dispatch({ type: "blur" })}
             />
           ))}
 
           {me && (
-            <g transform={`translate(${me[0]},${me[1]})`} className="map-me">
+            <g transform={`translate(${me[0]},${me[1]})`} className="map-me" aria-hidden="true">
               <path d={star(11, 4.6)} fill="var(--text)" stroke="var(--ink)" strokeWidth="2" />
             </g>
           )}
         </svg>
 
-        {hover && (
-          <div className="map-tip" style={tipStyle(hover.xy)}>
-            <b>{hover.title}</b>
-            <span>{hover.mood}</span>
+        {tip && (
+          <div className="map-tip" style={tipStyle(tip.xy)}>
+            <b>{tip.title}</b>
+            <span>{tip.mood}</span>
           </div>
         )}
       </div>

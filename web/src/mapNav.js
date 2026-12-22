@@ -44,6 +44,29 @@ export function nextIndex(xy, from, key) {
   return best;
 }
 
+// The index a key press moves to, or null when the press is not the map's to
+// handle. A modified key belongs to the browser: Alt+Left is Back.
+export function keyTarget(xy, from, event) {
+  const { key, altKey, ctrlKey, metaKey, shiftKey } = event;
+  if (altKey || ctrlKey || metaKey || shiftKey) return null;
+  if (!(key in AHEAD) && key !== "Home" && key !== "End") return null;
+  return nextIndex(xy, from, key);
+}
+
+// The pointer and the keyboard focus are tracked separately, so a pointer
+// passing over the map does not discard the focused song.
+export function pointState(state, { type, index }) {
+  if (type === "enter") return { ...state, hovered: index };
+  if (type === "leave") return { ...state, hovered: null };
+  if (type === "focus") return { ...state, focused: index };
+  if (type === "blur") return { ...state, focused: null };
+  return state;
+}
+
+export function shownIndex({ hovered, focused }) {
+  return hovered ?? focused;
+}
+
 function extreme(xy, compare) {
   let best = 0;
   for (let i = 1; i < xy.length; i += 1) {
