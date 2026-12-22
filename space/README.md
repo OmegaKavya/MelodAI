@@ -14,7 +14,7 @@ short_description: What a neural network can and cannot hear in a Hindi film son
 
 Energy classification over YAMNet embeddings, with the evidence shown rather
 than summarised: the per window energy curve, the AudioSet classes the network
-assigns, nearest songs in the corpus, placement on the corpus map, and the
+assigns, nearest songs in the corpus, its position on the corpus map, and the
 three channel spectrogram the convolutional model was trained on.
 
 Serving runs without TensorFlow. YAMNet is a vendored TFLite build and the

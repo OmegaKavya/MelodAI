@@ -8,8 +8,8 @@ the same and was checked against it, not assumed:
     decimals, measured over six tracks.
   * The energy head is folded to plain arrays by scripts/export_energy_head.py,
     which refuses to write unless it reproduces Keras to 1e-5.
-  * Map placement interpolates between the five nearest corpus songs rather
-    than calling umap.transform. On unseen tracks the two agree to 13% of the
+  * A track's map position interpolates between the five nearest corpus songs
+    rather than calling umap.transform. On unseen tracks the two agree to 13% of the
     map's span, and no choice of k or weighting got below that, so this is a
     genuine difference in method and not a tuning shortfall: the point is
     placed among its neighbours rather than re-embedded. Reproducing held out
@@ -38,7 +38,7 @@ SAMPLE_RATE = 16000
 GENERIC = {"Music", "Speech", "Musical instrument", "Sound effect", "Silence",
            "Inside, small room", "Audio logo"}
 
-NEIGHBOURS_FOR_PLACEMENT = 5
+NEIGHBOURS_FOR_MAP_POINT = 5
 
 # YAMNet is run over the track in fixed length chunks rather than in one call.
 # A single invoke on two minutes of audio allocates intermediate tensors for
@@ -216,7 +216,7 @@ class Runtime:
         of every combination tried to what umap.transform returns.
         """
         similarity = self._similarity(embedding)
-        index = similarity.argsort()[::-1][:NEIGHBOURS_FOR_PLACEMENT]
+        index = similarity.argsort()[::-1][:NEIGHBOURS_FOR_MAP_POINT]
         weights = np.clip(similarity[index], 0, None)
         total = weights.sum()
         if total <= 0:
