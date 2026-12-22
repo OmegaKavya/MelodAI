@@ -1,8 +1,10 @@
-# Architecture: MelodAI Music Mood Classifier
+# Architecture: MelodAI
 
 **Author**: Kavya Aggarwal
 
-This document details the engineering architecture of MelodAI: how audio becomes a three-channel image, how that image becomes a mood, where the training and serving paths meet, and what the reported numbers do and do not mean.
+This document details the engineering architecture of MelodAI: how an uploaded track becomes an energy verdict, where the map and the neighbours come from, what the retired convolutional model was and why it was replaced, and what the reported numbers do and do not mean.
+
+The project began as a three-way mood classifier over spectrogram images. The sections on the representation, the verification and the transfer experiments describe that model and the measurements that retired it. Sections 1, 2, 5 and 6 describe what runs in production now.
 
 ---
 
@@ -10,62 +12,71 @@ This document details the engineering architecture of MelodAI: how audio becomes
 
 ```mermaid
 flowchart LR
-    U[User Browser] -->|MP3 upload| S[React client on Firebase Hosting]
-    S -->|POST /api/analyse| A[FastAPI on Render: server/main.py]
+    U[User Browser] -->|MP3, WAV, FLAC or OGG| C[React client on Firebase Hosting]
+    C -->|POST /api/analyse| G[FastAPI on Render: server/main.py<br/>rate limit, size cap, one analysis at a time]
 
-    S --> DL[Audio Acquisition: yt-dlp + ffmpeg]
-    S --> REP[Representation Builder: melodai/spectrogram.py]
+    G --> D[Decode from memory: librosa + libsndfile, first 90 s]
+    D --> R16[Resample to 16 kHz]
+    D --> SP[First 30 s at 22.05 kHz]
 
-    DL --> REP
-    REP --> SEG[Segmenter: 45s windows]
-    SEG --> HYB[Hybrid Image Builder]
+    R16 --> Y[YAMNet, vendored TFLite, 15 s chunks]
+    Y --> EMB[1024-d embedding per 0.96 s window]
+    Y --> SC[521 AudioSet class scores per window]
 
-    HYB --> HPSS[Harmonic / Percussive Separation]
-    HYB --> MEL[Mel Spectrogram, 128 bands]
-    HYB --> CHR[Chroma CQT, 12 bins expanded to 128]
-    HYB --> CON[Spectral Contrast]
+    EMB --> HEAD[Energy head: three matrix multiplies in NumPy]
+    HEAD --> EN[Per-window P of high energy, mean verdict, peak, trough]
+    EMB --> POOL[Mean embedding]
+    POOL --> COS[Cosine similarity to the 131 corpus songs]
+    COS --> NB[Nearest songs, map position, familiarity]
+    SC --> GATE[Music gate, top AudioSet classes]
 
-    HPSS --> RGB[Channel Composition: R percussive, G harmonic+chroma, B mel+contrast]
-    MEL --> RGB
-    CHR --> RGB
-    CON --> RGB
+    SP --> IMG[Three-channel image, drawn at display size]
+    EN --> OUT[JSON response]
+    NB --> OUT
+    GATE --> OUT
+    IMG --> OUT
+    OUT --> C
 
-    RGB --> PNG[Matplotlib encode, origin=lower]
-    PNG --> RS[cv2 resize to 224x224 INTER_CUBIC]
-    RS --> M[CNN: 3.05M params, 3-way softmax]
-
-    M --> AVG[Per-segment averaging]
-    AVG --> OUT[Mood + calibrated confidence]
-
-    TR[Training: scripts/generate_smart_segments.py] -.->|same module| REP
-    TR --> AUG[Augmentation: pitch +/-2 st, time 1.1x]
-    AUG --> DS[(1,124 spectrograms from 148 files, 136 distinct songs)]
-    DS --> M
+    subgraph Offline
+      DS[(131 songs)] --> EM[scripts/yamnet_embeddings.py]
+      EM --> BA[scripts/build_app_assets.py, scripts/export_energy_head.py]
+      BA --> A[(models/energy_head.npz, models/corpus.npz)]
+    end
+    A -.->|loaded at startup| G
+    A -.->|scripts/bake_corpus.py| C
 ```
+
+The corpus map is baked into the client bundle at build time, so the page is complete on first paint without touching the API. A free instance sleeps after fifteen minutes and takes tens of seconds to wake; the page does not wait for it.
 
 ---
 
 ## 2. Layered Software Architecture
 
-### Presentation Layer (`app.py`)
-React client built by Vite and served as static files from Firebase Hosting; FastAPI service on Render behind `/api`. The two are separate origins, so the API carries an explicit CORS allowlist.
+### Presentation Layer (`web/`)
+React client built by Vite and served as static files from Firebase Hosting; FastAPI service on Render behind `/api`. The two are separate origins, so the API carries an explicit CORS allowlist and the client carries an absolute API base. That base lives in `web/.env.firebase` and is read only by `npm run build:firebase`, which `firebase deploy` runs first. The default `npm run build` has no base and is what the Docker image uses, where one process serves both the API and the client.
 
-The client accepts an MP3, WAV, FLAC or OGG upload, the formats libsndfile decodes from memory. M4A and AAC are refused up front, since they never decoded. It draws the exact three-channel image the network receives, with the per-window energy curve overlaid on the same time axis, so a preprocessing fault is visible rather than silent. The corpus map is baked into the bundle at build time by `scripts/bake_corpus.py`, so the page is complete on first paint without touching the API, which matters because a free instance sleeps after fifteen minutes.
+The client accepts an MP3, WAV, FLAC or OGG upload, the formats libsndfile decodes from memory. M4A and AAC are refused up front, since they never decoded. It draws the energy curve through the track, the AudioSet classes, the nearest corpus songs, the corpus map with the upload's position, and a three-channel spectrogram on the same time axis as the curve, so a preprocessing fault is visible rather than silent. The map's songs can be reached from the keyboard: one Tab stop, then the arrow keys. A precomputed analysis ships with the bundle (`scripts/bake_sample.py`) so a visitor can see real output without uploading anything.
+
+### API Layer (`server/main.py`)
+One analysis endpoint, one corpus endpoint and a health check. Every refusal that can be decided from headers or size happens before any audio is read: a rate limit per client address, a body cap, an upload-name check as the part headers arrive, and a bounded queue in front of a single analysis slot. One analysis already peaks near 450 MB on a 512 MB instance, so two overlapping uploads would have been an out-of-memory kill for everyone.
+
+### Runtime Layer (`melodai/runtime.py`, `melodai/head.py`)
+`Runtime` is loaded once at startup. It holds the YAMNet interpreter, the AudioSet class names, the energy head arrays and the corpus. It embeds a track in fixed 15-second chunks, scores each window with the energy head, ranks the corpus by cosine similarity, and places the upload on the map by interpolating between its five nearest corpus songs. `head.py` is the energy head as arithmetic: a folded BatchNorm, two ReLU layers and a softmax, which is three matrix multiplies, with nothing but NumPy behind it.
 
 ### Representation Layer (`melodai/spectrogram.py`)
-The single source of truth for turning audio into model input, imported by both the app and the training scripts. Exposes `hybrid_image`, `to_model_input`, `segments` and `predict`. This module exists because its absence was a defect: training and serving each built their own representation and silently diverged (see §4).
+The single source of truth for turning audio into a three-channel image, imported by both the server (for the display panel) and the training scripts (for the retired CNN). Exposes `hybrid_image`, `to_model_input`, `segments` and `predict`. This module exists because its absence was a defect: training and serving each built their own representation and silently diverged (see §4).
 
-### Model Layer (`models/best_model.h5`)
-Custom CNN, 3,053,699 parameters, input `(224, 224, 3)`, output a 3-way softmax over `[Emotional, Energetic, Peaceful]`. Trained with label smoothing, early stopping on validation accuracy, `ReduceLROnPlateau`, and `ModelCheckpoint` on best validation accuracy.
+### Data Preparation and Training Layer (`scripts/`)
+`download_songs.py` fetches 90-second clips; `yamnet_embeddings.py` embeds them; `build_app_assets.py` and `export_energy_head.py` produce the runtime assets. For the retired CNN, `generate_smart_segments.py` cuts two 45-second segments per song and emits four augmented variants of each, `resizing.py` normalises every image to 224x224, `train_segmented_model.py` and `train_v2.py` train, and `evaluate_song_level.py` evaluates (see §4).
 
-### Data Preparation Layer (`scripts/`)
-`download_songs.py` fetches 90-second clips; `generate_smart_segments.py` cuts two 45-second segments per song and emits four augmented variants of each; `resizing.py` normalises every image to 224x224; `train_segmented_model.py` trains; `evaluate_song_level.py` evaluates (see §4).
+### The retired model path (`models/best_model.h5`)
+A custom CNN, 3,053,699 parameters, input `(224, 224, 3)`, output a 3-way softmax over `[Emotional, Energetic, Peaceful]`, trained with label smoothing, early stopping, `ReduceLROnPlateau` and `ModelCheckpoint`. Its checkpoints remain in the repository through Git LFS and are the subject of the measurements in §4. Nothing at serving time loads them.
 
 ---
 
 ## 3. The Representation, in Detail
 
-The central design decision is that a CNN is given three *different* views of the same audio rather than one view copied three times. Each channel is percentile-normalised between the 2nd and 98th percentile, so a single loud frame cannot flatten the rest of the image.
+The central design decision of the retired CNN was to give it three *different* views of the same audio rather than one view copied three times. The server still draws this image, at display size, for the spectrogram panel. Each channel is percentile-normalised between the 2nd and 98th percentile, so a single loud frame cannot flatten the rest of the image.
 
 | Channel | Content | What it carries |
 |---|---|---|
@@ -80,6 +91,8 @@ The image is then written to PNG through matplotlib with `origin="lower"` and re
 ---
 
 ## 4. Verification and Known Limits
+
+The measurements here are of the retired CNN and the data behind it, except "What is actually separable", which is what the current app rests on.
 
 ### The defect this architecture is built to prevent
 Training produced the three-channel image described above. The deployed app independently produced a plain mel spectrogram at `hop_length=512`, stacked it into three identical greyscale channels, and zero-padded the 128-row result into a 224x224 frame, leaving **43% of the image black** on a 45-second clip and 90% on a short one. The training script selects cross-channel features by name; all of them are identically zero when the channels are copies.
@@ -232,25 +245,31 @@ One misread song moves the figure by about three points. `scripts/evaluate_song_
 
 ## 5. Inference Lifecycle
 
-1. Audio arrives by upload or `yt-dlp` download, decoded through ffmpeg.
-2. `librosa.load` at 22,050 Hz, mono, full duration.
-3. `segments()` splits into 45-second windows, matching the training segment length. A clip shorter than one window is used whole rather than padded, since padding would be a picture of silence.
-4. Each window becomes a hybrid image, encoded and resized through the same path as training.
-5. The model scores every window; probabilities are averaged.
-6. The averaged distribution yields the label and confidence, with the per-window verdicts retained.
+1. The upload is refused before any audio is read if it is over the size cap, has a disallowed name, or arrives while the queue is full or the client is over its rate limit.
+2. `librosa.load` decodes from memory at 22,050 Hz, mono, for at most 90 seconds. A clip under one second is refused.
+3. The waveform is resampled to 16 kHz for YAMNet.
+4. YAMNet runs in fixed 15-second chunks. Each chunk yields a 1024-dimensional embedding and 521 AudioSet class scores per 0.96-second window. Frames that would straddle a chunk boundary are dropped, not fabricated.
+5. If the mean AudioSet "Music" score is under 0.20 the upload is refused as not music.
+6. The energy head scores every window. The verdict is the mean over windows, with the per-window curve, peak and trough returned alongside it.
+7. The mean embedding is compared by cosine similarity with the 131 corpus songs. The five nearest are returned, the map position is their similarity-weighted average, and a closest-match similarity under 0.70 marks the upload as outside the distribution the model was fitted on, with a warning rather than a refusal.
+8. The first 30 seconds are drawn as the three-channel image at display size and sent as raw RGB bytes, so the server carries no image encoder.
 
-Step 5 is test-time augmentation: one extra forward pass per window, strictly better than trusting whichever window happened to be first.
+Averaging over windows, rather than trusting whichever came first, is what stops an intro from standing for a whole track.
 
 ---
 
 ## 6. Operational Notes
 
-- **ffmpeg** is a system dependency, installed in the image, so librosa can fall back to audioread for formats libsndfile cannot decode.
-- **YouTube ingestion is best-effort.** Downloads originating from datacenter IP ranges are frequently refused. Upload is the reliable path on any hosted deployment.
-- **Serving carries no TensorFlow.** YAMNet runs from a vendored 16 MB TFLite build and the energy head is four matrix multiplies over NumPy arrays exported by `scripts/export_energy_head.py`, which refuses to write unless it reproduces Keras to 1e-5. Measured against the TensorFlow path on real tracks: identical labels, scores to 1e-8, same AudioSet ranking and neighbours.
+- **Serving carries no TensorFlow.** YAMNet runs from a vendored 16 MB TFLite build and the energy head is three matrix multiplies over NumPy arrays exported by `scripts/export_energy_head.py`, which refuses to write unless it reproduces Keras to 1e-5. Measured against the TensorFlow path on real tracks: identical labels, scores to 1e-8, same AudioSet ranking and neighbours.
 
   That took the install from 2.1 GB to 441 MB and removed the `numpy<2` / `protobuf<5` / Python-3.12 constraint knot. Peak request memory went from 713 MB to roughly 450 by running YAMNet in fixed 15-second chunks, drawing the display spectrogram at a coarse hop over a 30-second window, and calling `malloc_trim` after each request, which is what makes a 512 MB instance viable.
 
-- **The analysis endpoint is a sync `def`, deliberately.** Declared `async`, its blocking CPU work occupies the event loop and `/api/health` cannot answer for the duration; on a host that health checks and restarts on failure, every analysis became a restart. As a sync `def` FastAPI runs it in a worker thread.
+- **TensorFlow is a training-only dependency.** `requirements.txt` carries it for the experiments and the retired CNN; `server/requirements.txt` is what deploys and is kept free of it. The one test that loads the CNN, `test_the_model_accepts_what_this_module_produces`, skips where TensorFlow is not importable and runs in the training environment.
+
+- **No system audio tools.** There is no ffmpeg in the image. Uploads are decoded from memory by libsndfile, and librosa falls back to audioread, and so to ffmpeg, only when given a file path.
+
+- **Uploads are the only way in.** The app has no URL ingestion. `scripts/download_songs.py` and `scripts/fetch_url.py` fetched the corpus and are not part of the service.
+
+- **The analysis endpoint takes the upload on the event loop and analyses it in one worker thread.** Decoding, YAMNet and the spectrogram are blocking CPU work; run on the event loop, nothing else is served for the duration, including `/api/health`, and a host that health checks and restarts on failure turned every analysis into a restart. Admission, the queue and the slot wait stay on the loop, so waiting uploads do not each park a thread.
 
 - **The training checkpoints** remain 35 MB each through Git LFS. Nothing at serving time loads them.

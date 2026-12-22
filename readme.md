@@ -46,7 +46,7 @@ Upload a track and it shows the working, not just a label.
 - **Energy through the track**, so a build or a drop is visible rather than averaged away.
 - **What the network hears**: the highest-scoring AudioSet classes from YAMNet's final layer, with the ones every piece of music scores on removed. A party track reads *Dance music, Disco, House, Techno*; a ballad reads *Singing, Lullaby, Music of Asia*.
 - **Closest songs in the corpus**, by cosine similarity in the embedding space. Not a genre lookup; this is what "sounds alike" means to the model.
-- **Where it lands** on the corpus map, projected with UMAP rather than t-SNE because t-SNE cannot place a point it was not fitted on.
+- **Where it lands** on the corpus map: the map is a UMAP fitted on the corpus, and an upload is positioned at the similarity-weighted average of its five nearest songs. That agrees with re-running the projection to within about 13% of the map's width, so the star marks a neighbourhood, not an exact point.
 - **The project's own spectrogram encoding**: red percussive, green harmonic plus chroma, blue mel plus spectral contrast.
 
 ---
@@ -85,30 +85,46 @@ Full detail in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-# API (serves the built client too, if web/dist exists)
+# What the deployed service installs. No TensorFlow.
 pip install -r server/requirements.txt
+# API (serves the built client too, if web/dist exists)
 uvicorn server.main:app --port 8711
 
 # Client, in a second shell: proxies /api to the above
 cd web && npm install && npm run dev
 ```
 
-The pins in `requirements.txt` are deliberate: TensorFlow 2.16 needs
-`numpy<2` and `protobuf<5`, Streamlit from 1.40 needed `protobuf>=5.26`, and
-umap-learn 0.6 needs `numpy>=2`. Loosening any one of them installs cleanly
-and fails at import.
+Deploying the client to Firebase builds it with the API address in
+`web/.env.firebase` (`npm run build:firebase`, which `firebase deploy` runs
+first). The plain `npm run build` has no API address, which is what the Docker
+image wants: one process serves both.
+
+`requirements.txt` is the training and experiments stack, kept apart from the
+server's. Its pins are deliberate: TensorFlow 2.16 needs `numpy<2` and
+`protobuf<5`, Streamlit from 1.40 needed `protobuf>=5.26`, and umap-learn 0.6
+needs `numpy>=2`. Loosening any one of them installs cleanly and fails at
+import.
+
+Tests run against the server's dependencies plus a few more:
+
+```bash
+pip install -r server/requirements.txt pytest httpx opencv-python-headless matplotlib
+pytest tests/
+```
+
+One test loads the retired CNN and so needs TensorFlow; it skips where
+TensorFlow is not installed and runs in the training environment.
 
 To rebuild from audio:
 
 ```bash
-python scripts/generate_smart_segments.py     # spectrograms, if using the CNN path
+python scripts/generate_smart_segments.py     # spectrograms, for the retired CNN path only
 python scripts/yamnet_embeddings.py           # embeddings, cached
 python scripts/build_app_assets.py            # energy model, corpus, projector
 python scripts/evaluate_song_level.py         # honest per-song evaluation
 python scripts/experiment_taxonomy.py         # the grouping sweep
-pytest tests/                                 # 39 tests
-(cd web && npm test)                          # 5 tests
+pytest tests/                                 # 39 tests, one needing TensorFlow
+(cd web && npm test)                          # 10 tests
 ```
 
 ---
@@ -119,7 +135,7 @@ pytest tests/                                 # 39 tests
   wide interval, and they are reported with the numbers rather than hidden.
 - The corpus is mainstream Hindi film music. Nothing here is claimed to
   generalise beyond it.
-- YouTube ingestion is best-effort: downloads from datacenter IPs are
-  frequently refused, so upload is the reliable path on any hosted deployment.
+- Upload is the only way in: MP3, WAV, FLAC or OGG. M4A and AAC are refused,
+  because an upload is decoded from memory, where neither can be.
 - Valence remains unsolved, and solving it needs more data and probably labels
   that are not one category per song.
