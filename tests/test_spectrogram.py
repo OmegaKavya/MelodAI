@@ -12,17 +12,13 @@ These tests fail if the two ever diverge again.
     python -m pytest tests/ -v
 """
 import os
-import sys
 import tempfile
 
 import cv2
 import numpy as np
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
-
-from melodai.spectrogram import (  # noqa: E402
+from melodai.spectrogram import (
     SAMPLE_RATE, TARGET_SIZE, hybrid_image, segments, to_model_input,
 )
 
