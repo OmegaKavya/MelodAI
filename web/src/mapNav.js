@@ -53,18 +53,19 @@ export function keyTarget(xy, from, event) {
   return nextIndex(xy, from, key);
 }
 
-// The pointer and the keyboard focus are tracked separately, so a pointer
-// passing over the map does not discard the focused song.
+// The pointer and the keyboard focus are tracked separately, and whichever
+// moved last is shown. A pointer passing over the map does not discard the
+// focused song, and one left resting on a dot does not hide a later arrow move.
 export function pointState(state, { type, index }) {
-  if (type === "enter") return { ...state, hovered: index };
+  if (type === "enter") return { ...state, hovered: index, focusIsNewer: false };
   if (type === "leave") return { ...state, hovered: null };
-  if (type === "focus") return { ...state, focused: index };
+  if (type === "focus") return { ...state, focused: index, focusIsNewer: true };
   if (type === "blur") return { ...state, focused: null };
   return state;
 }
 
-export function shownIndex({ hovered, focused }) {
-  return hovered ?? focused;
+export function shownIndex({ hovered, focused, focusIsNewer }) {
+  return focusIsNewer ? focused ?? hovered : hovered ?? focused;
 }
 
 function extreme(xy, compare) {

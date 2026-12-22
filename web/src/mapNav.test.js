@@ -73,3 +73,17 @@ test("the focused song comes back after the pointer crosses the map", () => {
   assert.equal(after("blur"), 5);
   assert.equal(after("leave"), null);
 });
+
+test("whichever of pointer and focus moved last is shown", () => {
+  const run = (...events) => shownIndex(events.reduce(
+    (state, [type, index]) => pointState(state, { type, index }),
+    { hovered: null, focused: null },
+  ));
+  // The pointer is left resting on a dot while the arrows move the focus.
+  assert.equal(run(["enter", 2], ["focus", 7]), 7);
+  assert.equal(run(["enter", 2], ["focus", 2], ["blur"], ["focus", 3]), 3);
+  assert.equal(run(["focus", 7], ["enter", 2]), 2);
+  assert.equal(run(["focus", 7], ["enter", 2], ["leave"]), 7);
+  assert.equal(run(["enter", 2], ["focus", 7], ["leave"]), 7);
+  assert.equal(run(["enter", 2], ["focus", 7], ["blur"]), 2);
+});

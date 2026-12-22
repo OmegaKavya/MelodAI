@@ -124,7 +124,7 @@ python scripts/build_app_assets.py            # energy model, corpus, projector
 python scripts/evaluate_song_level.py         # honest per-song evaluation
 python scripts/experiment_taxonomy.py         # the grouping sweep
 pytest tests/                                 # 32 tests, one needing TensorFlow
-(cd web && npm test)                          # 13 tests
+(cd web && npm test)                          # 14 tests
 ```
 
 ---
