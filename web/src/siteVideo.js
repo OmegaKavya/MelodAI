@@ -12,4 +12,7 @@ export const VIDEO_BASE = "https://omegakavya.github.io/videos/melodai";
 // While `seconds` is 0 the page shows no video and no empty space. `about`
 // tells a screen reader what the pictures show: the video has music and no
 // speech.
-export const siteVideo = { seconds: 0, about: "" };
+export const siteVideo = {
+  seconds: 44,
+  about: "131 Hindi film songs stand in one crowd, the high energy ones light up and move to a side of their own, and then the MelodAI site takes an example song, shows its energy, reads it second by second and lists songs like it.",
+};
