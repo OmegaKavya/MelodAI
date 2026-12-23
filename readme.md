@@ -139,3 +139,7 @@ pytest tests/                                 # 32 tests, one needing TensorFlow
   because an upload is decoded from memory, where neither can be.
 - Valence remains unsolved, and solving it needs more data and probably labels
   that are not one category per song.
+
+## License
+
+The code is [MIT](LICENSE). The songs used for training are not in this repository and belong to their owners.
