@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { analyse, corpus as bakedCorpus } from "./api";
+import { refusal } from "./formats.js";
 import Hero from "./components/Hero.jsx";
 import Upload from "./components/Upload.jsx";
 import Verdict from "./components/Verdict.jsx";
@@ -42,6 +43,12 @@ export default function App() {
   }, []);
 
   const run = useCallback(async (file) => {
+    const refused = refusal(file);
+    if (refused) {
+      setError(refused);
+      setStatus("failed");
+      return;
+    }
     setStatus("working");
     setError("");
     try {
