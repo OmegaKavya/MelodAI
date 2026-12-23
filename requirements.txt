@@ -1,16 +1,15 @@
 # TRAINING AND EXPERIMENTS ONLY. The deployed service installs
 # server/requirements.txt, which carries no TensorFlow at all.
 #
-# Pinned deliberately, not loosely. This set has four mutually constraining
+# Pinned deliberately, not loosely. This set has three mutually constraining
 # edges and a floating version breaks at least one of them:
 #
 #   tensorflow 2.16 requires numpy<2 and protobuf<5
-#   streamlit from 1.40 onward requires protobuf>=5.26
 #   umap-learn 0.6 requires numpy>=2
 #   umap-learn 0.5 passes an argument scikit-learn removed after 1.5
 #
-# So streamlit, umap-learn and scikit-learn are held below those boundaries. Loosening any
-# line here produces an app that installs cleanly and fails at import.
+# So umap-learn and scikit-learn are held below those boundaries. Loosening any
+# line here produces a set that installs cleanly and fails when it is used.
 
 # Deep learning
 tensorflow==2.16.2
@@ -32,9 +31,6 @@ scipy==1.17.1
 umap-learn==0.5.6
 scikit-learn==1.5.2
 joblib==1.6.0
-
-# Web app
-streamlit==1.38.0
 
 # tensorflow-hub imports pkg_resources, removed from setuptools 81.
 setuptools==80.10.2

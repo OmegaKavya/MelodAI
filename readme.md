@@ -120,10 +120,9 @@ image wants: one process serves both.
 
 `requirements.txt` is the training and experiments stack, kept apart from the
 server's. Its pins are deliberate: TensorFlow 2.16 needs `numpy<2` and
-`protobuf<5`, Streamlit from 1.40 needed `protobuf>=5.26`, umap-learn 0.6
-needs `numpy>=2`, and umap-learn 0.5 fails on scikit-learn newer than 1.5.
-Loosening any one of them installs cleanly and fails at
-import.
+`protobuf<5`, umap-learn 0.6 needs `numpy>=2`, and umap-learn 0.5 fails on
+scikit-learn newer than 1.5. Loosening any one of them installs cleanly and
+fails when it is used.
 
 Tests run against the server's pinned dependencies plus a few more, and on
 every push through GitHub Actions:
