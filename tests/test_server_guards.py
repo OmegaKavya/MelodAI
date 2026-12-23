@@ -393,6 +393,19 @@ def test_an_undeclared_body_is_cut_off_at_the_cap(monkeypatch):
     assert consumed <= main.MAX_BODY_BYTES + 64 * 1024
 
 
+@pytest.mark.parametrize("filename", ["", '; filename="a.mp3"'])
+def test_a_body_of_many_small_parts_is_refused_early(filename):
+    # Parts this size stay in memory, so 25 MB of them per request, all before
+    # admission, could exhaust the instance.
+    part = (f'--b\r\nContent-Disposition: form-data; name="other"{filename}\r\n\r\n'
+            ).encode() + b"x" * (512 * 1024) + b"\r\n"
+    body = part * 20 + b"--b--\r\n"
+    status, _, consumed = raw_post(
+        [body[i:i + 64 * 1024] for i in range(0, len(body), 64 * 1024)])
+    assert status == 400
+    assert consumed <= 2 * len(part)
+
+
 @pytest.mark.parametrize("header_chunk", [7, 64 * 1024])
 def test_a_disallowed_file_is_refused_at_its_headers_before_its_body(header_chunk):
     # The extension was checked once the form was parsed, by which point up

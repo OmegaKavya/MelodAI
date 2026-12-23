@@ -555,7 +555,11 @@ async def analyse(request: Request):
     # The file's name is checked as its part headers arrive, so a wrong one is
     # refused without the rest of the body being read. An extensionless upload
     # once went straight to the audio decoders.
-    async with _audio_only(_capped(request)).form() as form:
+    #
+    # One file and no other fields. Text fields, and the first megabyte of each
+    # file, are kept in memory, so a body of many small parts would hold all
+    # 25 MB there, once per request and before any of them is admitted.
+    async with _audio_only(_capped(request)).form(max_files=1, max_fields=0) as form:
         file = form.get("file")
         if not isinstance(file, UploadFile):
             raise HTTPException(status_code=422, detail="No file was attached.")
