@@ -1,0 +1,130 @@
+/* The poster below the main tool, and the dialog its video plays in. */
+
+.site-video { margin: 2rem 0; }
+
+.site-video-open {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The ratio holds the space while the poster loads. */
+.site-video-poster {
+  position: relative;
+  flex: none;
+  width: clamp(136px, 40vw, 220px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--ink-2);
+}
+
+.site-video-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.site-video-poster svg {
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border-radius: 50%;
+  color: var(--on-gold);
+  background: var(--gold);
+}
+
+@media (max-width: 640px) {
+  .site-video-poster svg { left: 5px; bottom: 5px; width: 26px; height: 26px; padding: 6px; }
+}
+
+.site-video-title { display: block; font-family: var(--display); font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
+.site-video-length { display: block; margin-top: 0.2rem; font-size: 0.86rem; color: var(--text-3); }
+
+.site-video-open:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; }
+
+@media (hover: hover) {
+  .site-video-open:hover .site-video-title { text-decoration: underline; text-underline-offset: 4px; }
+}
+
+html:has(.site-video-dialog[open]) { overflow: hidden; }
+
+.site-video-dialog {
+  --screen: 100vh;
+  /* Close button above the video, and the same space below it. */
+  --around: 128px;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  background: rgba(22, 10, 18, 0.95);
+  color: #fff;
+}
+
+@supports (height: 100dvh) {
+  .site-video-dialog { --screen: 100dvh; }
+}
+
+.site-video-dialog[open] { display: grid; place-items: center; }
+.site-video-dialog::backdrop { background: none; }
+
+.site-video-stage {
+  position: relative;
+  width: min(100%, 1280px, calc((var(--screen) - var(--around)) * 16 / 9));
+}
+
+.site-video-stage[data-cut="phone"] {
+  width: min(100%, calc((var(--screen) - var(--around)) * 9 / 16));
+}
+
+.site-video-stage video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  background: #000;
+}
+
+.site-video-stage[data-cut="phone"] video { aspect-ratio: 9 / 16; }
+
+.site-video-stage video:focus-visible,
+.site-video-close:focus-visible { outline: 2px solid #e9b44c; outline-offset: 2px; }
+
+.site-video-close {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.site-video-close:hover { text-decoration: underline; }
+
+.site-video-failed {
+  position: absolute;
+  inset: auto 1rem calc(50% - 1.5em);
+  width: fit-content;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: #160a12;
+  text-align: center;
+}

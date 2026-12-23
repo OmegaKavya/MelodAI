@@ -9,6 +9,7 @@ import Neighbours from "./components/Neighbours.jsx";
 import MoodMap from "./components/MoodMap.jsx";
 import Finding from "./components/Finding.jsx";
 import Signature from "./components/Signature.jsx";
+import SiteVideo from "./components/SiteVideo.jsx";
 import "./App.css";
 
 export default function App() {
@@ -90,6 +91,9 @@ export default function App() {
             <Finding />
           </div>
         )}
+
+        {/* Below the upload box, and below the result once there is one. */}
+        <SiteVideo />
 
         {/* Before anything is uploaded the page still has to say what it is
             and how the headline figures resolved. */}
