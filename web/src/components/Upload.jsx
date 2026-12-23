@@ -46,10 +46,10 @@ export default function Upload({ onFile, onSample, status, error, filename, isSa
           <p className="ticket-line">
             {working
               ? "Running YAMNet over every 0.96 second window."
-              : filename && status === "done"
+              : filename
               ? filename
               : UPLOAD_PROMPT}
-            {isSample && status === "done" && (
+            {isSample && !working && (
               <em className="ticket-tag">prepared example</em>
             )}
           </p>
@@ -76,17 +76,25 @@ export default function Upload({ onFile, onSample, status, error, filename, isSa
             </button>
           </div>
 
+          {/* Opened by the button above, which is what a keyboard or a screen
+              reader meets. Shown to neither, or it is a second, nameless stop. */}
           <input
             ref={inputRef}
             type="file"
             accept={ACCEPT}
-            className="visually-hidden"
+            hidden
             onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }}
           />
         </div>
       </div>
 
       {working && <Progress />}
+
+      {/* Always present: a live region added along with its text is not
+          reliably read out. */}
+      <p className="visually-hidden" role="status">
+        {status === "done" && filename ? `The analysis of ${filename} is shown below.` : ""}
+      </p>
 
       {status === "failed" && (
         <p className="upload-error" role="alert">{error}</p>

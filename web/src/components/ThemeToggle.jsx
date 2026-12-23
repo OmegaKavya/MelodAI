@@ -44,7 +44,7 @@ export default function ThemeToggle() {
       type="button"
       className="theme-toggle"
       onClick={() => setTheme(dark ? "light" : "dark")}
-      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={dark ? "Paper: switch to the light theme" : "Ink: switch to the dark theme"}
     >
       <span aria-hidden="true">{dark ? "☾" : "☀"}</span>
       {dark ? "Paper" : "Ink"}

@@ -97,6 +97,24 @@ export default function Timeline({ energy, duration, spectrogram, window: win, a
     setAt(ratio);
   };
 
+  // The arrow keys read the same moments a pointer does, a second at a time,
+  // and Enter jumps the audio there as a click does.
+  const onKeyDown = (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "Enter" && audioUrl && reading !== null) {
+      seek(reading * windowSeconds);
+      return;
+    }
+    const from = (reading ?? 0) * windowSeconds;
+    const to = {
+      ArrowRight: from + 1, ArrowUp: from + 1, ArrowLeft: from - 1, ArrowDown: from - 1,
+      Home: 0, End: windowSeconds,
+    }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    setAt(Math.min(1, Math.max(0, to / windowSeconds)));
+  };
+
   // Hovering reads a moment; otherwise the readout follows the playhead.
   const reading = at !== null ? at : headInDetail;
 
@@ -167,6 +185,17 @@ export default function Timeline({ energy, duration, spectrogram, window: win, a
         onMouseMove={scrub}
         onMouseLeave={() => setAt(null)}
         onClick={audioUrl ? seekDetail : undefined}
+        role="slider"
+        tabIndex={0}
+        aria-label="Moment of the track to read"
+        aria-valuemin={0}
+        aria-valuemax={Math.round(windowSeconds)}
+        aria-valuenow={Math.round((reading ?? 0) * windowSeconds)}
+        aria-valuetext={probe
+          ? `${probe.seconds} seconds, energy ${Math.round(probe.energy * 100)} percent`
+          : "No moment chosen"}
+        onKeyDown={onKeyDown}
+        onBlur={() => setAt(null)}
       >
         <canvas ref={canvasRef} className="tl-canvas" aria-hidden="true" />
 
@@ -203,7 +232,7 @@ export default function Timeline({ energy, duration, spectrogram, window: win, a
         </div>
       </div>
 
-      <div className="tl-readout" aria-live="polite">
+      <div className="tl-readout">
         {probe ? (
           <>
             <span><em>{probe.seconds}s</em> into the track</span>
@@ -217,7 +246,7 @@ export default function Timeline({ energy, duration, spectrogram, window: win, a
             )}
           </>
         ) : (
-          <span className="tl-idle">Move across the image to read any moment.</span>
+          <span className="tl-idle">Move across the image, or use its arrow keys, to read any moment.</span>
         )}
       </div>
     </Panel>

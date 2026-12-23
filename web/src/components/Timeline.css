@@ -22,6 +22,8 @@
   background: #000;
 }
 
+.tl-detail:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
 .tl-canvas {
   display: block;
   width: 100%;
