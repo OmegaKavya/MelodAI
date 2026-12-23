@@ -72,7 +72,7 @@
   text-align: center;
 }
 
-.hero-stats div { display: grid; gap: 0.3rem; }
+.hero-stats div { display: grid; gap: 0.3rem; align-content: start; }
 
 .hero-stats dt {
   font-family: var(--display);

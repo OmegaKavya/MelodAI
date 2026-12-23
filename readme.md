@@ -5,8 +5,9 @@
 **[Live](https://melodai.web.app)** · React on Firebase Hosting, FastAPI on Render.
 
 This began as a three-way mood classifier reporting 66% accuracy. It is now
-an energy detector that reports 26 of 26, plus the measurement explaining why
-the other two thirds of the original problem are not solvable with this data.
+an energy detector that scored 26 of 26, though not on fully unseen songs
+([below](#what-26-of-26-is-worth)), plus the measurement explaining why the
+other two thirds of the original problem are not solvable with this data.
 
 That change is the project.
 
@@ -33,8 +34,8 @@ Mainstream Bollywood sits in a narrow band of tempo, instrumentation and
 production. A party track leaves that band; a romantic, sad or calm one does
 not. **Arousal is recoverable from this audio. Valence, at 131 songs, is not.**
 
-Five architectures across two representations reached about two thirds and
-failed identically. The ceiling was never the model.
+Five architectures across two representations all stopped at about two thirds.
+The ceiling was the data, not the model.
 
 ---
 
@@ -60,7 +61,25 @@ Upload a track and it shows the working, not just a label.
 | Retrained on fixed data and augmentation | 64%, all three classes working |
 | EfficientNet transfer | 60% on reload, overfitting gap closed |
 | YAMNet embeddings | 68%, `peaceful` still 1 of 9 |
-| Energy only | **26 of 26** |
+| Energy only | **26 of 26**, on songs that also decided when training stopped |
+
+### What 26 of 26 is worth
+
+The 26 songs were kept out of the training data, but not out of the training.
+`scripts/experiment_taxonomy.py` checks accuracy on them after every round,
+stops when it has not improved for 30, and keeps the weights from the round
+that did best on them. So the songs being scored also chose the model, and the
+figure is not from fully unseen songs. Choosing that way tends to flatter.
+
+Always answering "not high energy" gets 21 of 26. Taking the figure at face
+value, 26 songs still only support a 95% interval of 87% to 100%.
+
+The model the app runs is a different one: `scripts/build_app_assets.py` trains
+it on all 131 songs for a fixed 40 rounds, so no song is left to score it on.
+A fair figure would need a third set of songs that neither trains the model nor
+decides when to stop. That has not been measured.
+
+### Three defects
 
 Three defects were found along the way, each by checking rather than assuming:
 
@@ -101,14 +120,16 @@ image wants: one process serves both.
 
 `requirements.txt` is the training and experiments stack, kept apart from the
 server's. Its pins are deliberate: TensorFlow 2.16 needs `numpy<2` and
-`protobuf<5`, Streamlit from 1.40 needed `protobuf>=5.26`, and umap-learn 0.6
-needs `numpy>=2`. Loosening any one of them installs cleanly and fails at
+`protobuf<5`, Streamlit from 1.40 needed `protobuf>=5.26`, umap-learn 0.6
+needs `numpy>=2`, and umap-learn 0.5 fails on scikit-learn newer than 1.5.
+Loosening any one of them installs cleanly and fails at
 import.
 
-Tests run against the server's dependencies plus a few more:
+Tests run against the server's pinned dependencies plus a few more, and on
+every push through GitHub Actions:
 
 ```bash
-pip install -r server/requirements.txt pytest httpx opencv-python-headless matplotlib
+pip install -r tests/requirements.txt
 pytest tests/
 ```
 
@@ -123,8 +144,8 @@ python scripts/yamnet_embeddings.py           # embeddings, cached
 python scripts/build_app_assets.py            # energy model, corpus, projector
 python scripts/evaluate_song_level.py         # honest per-song evaluation
 python scripts/experiment_taxonomy.py         # the grouping sweep
-pytest tests/                                 # 32 tests, one needing TensorFlow
-(cd web && npm test)                          # 16 tests
+pytest tests/                                 # 40 tests, one needing TensorFlow
+(cd web && npm test)                          # 17 tests
 ```
 
 ---
@@ -132,7 +153,9 @@ pytest tests/                                 # 32 tests, one needing TensorFlow
 ## Known limits
 
 - 131 songs after removing contradictory labels. Every figure here carries a
-  wide interval, and they are reported with the numbers rather than hidden.
+  wide interval.
+- The energy model has never been scored on songs that played no part in
+  building it.
 - The corpus is mainstream Hindi film music. Nothing here is claimed to
   generalise beyond it.
 - Upload is the only way in: MP3, WAV, FLAC or OGG. M4A and AAC are refused,

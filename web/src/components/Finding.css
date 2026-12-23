@@ -39,7 +39,7 @@
 .fc-bar.win { background: linear-gradient(90deg, var(--gold-deep), var(--gold)); }
 .fc-bar.fail { background: linear-gradient(90deg, #7a3a44, var(--sindoor)); }
 
-/* Where guessing lands. Without it, 45% looks merely poor rather than empty. */
+/* Where chance lands. Without it, 45% looks better than it is. */
 .fc-chance {
   position: absolute;
   top: -4px;

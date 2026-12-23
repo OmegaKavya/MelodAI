@@ -79,8 +79,8 @@ export default function Verdict({ energy, windows, duration, familiar }) {
 
       {unfamiliar && (
         <p className="verdict-warn" role="note">
-          <b>Outside the corpus.</b> The closest song in the training set is{" "}
-          {familiar.closest.toFixed(2)} cosine away, below the {familiar.floor} that
+          <b>Outside the corpus.</b> The closest song in the training set has a
+          similarity of {familiar.closest.toFixed(2)}, below the {familiar.floor.toFixed(2)} that
           Hindi film tracks reach. The verdict is still shown, but it is an
           extrapolation rather than a reading.
         </p>

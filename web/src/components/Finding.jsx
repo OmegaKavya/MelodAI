@@ -8,13 +8,13 @@ import "./Finding.css";
 // the hero shows a failure figure and a reader who never clicks through
 // deserves to know how it resolved.
 
-// Two measurements and the rate you get for guessing. Drawn rather than
+// How often a song's closest neighbour carries its label, and how often a
+// random song would: that label's share of the corpus. Drawn rather than
 // listed, so the gap is the thing you see first.
 const PROBE = [
-  { label: "Loud from quiet", value: 85, tone: "win" },
-  { label: "Happy from sad", value: 45, tone: "fail" },
+  { label: "Energetic songs", value: 85, chance: 21, tone: "win" },
+  { label: "Peaceful songs", value: 45, chance: 36, tone: "fail" },
 ];
-const CHANCE = 36;
 
 export default function Finding() {
   return (
@@ -32,10 +32,16 @@ export default function Finding() {
           </p>
           <p>
             That is a property of the audio, not the architecture. Five
-            architectures failed the same way, including on their own training
-            data. Probing the embeddings directly says why: how loud a song is
-            sits in a different region of the space, and whether it is happy or
-            sad does not separate at all.
+            architectures all stopped at about two thirds. Probing the
+            embeddings directly says why: energetic songs sit in a region of
+            their own, and peaceful and emotional ones lie on top of each other.
+          </p>
+          <p>
+            Energy alone scored <b>26 out of 26</b>, where always answering
+            quiet scores 21. That is not a test on fully unseen songs: training
+            stopped at the round that did best on those same 26. The model
+            running here was then trained on all 131 songs, so it has no
+            held-out score of its own.
           </p>
           <p>
             So the page claims the one thing that holds, and shows you the
@@ -45,14 +51,14 @@ export default function Finding() {
         </div>
 
         <figure className="finding-chart">
-          <figcaption>Nearest-neighbour agreement, 131 songs</figcaption>
+          <figcaption>Closest song has the same label, 131 songs</figcaption>
           <ul>
             {PROBE.map((row) => (
               <li key={row.label}>
                 <span className="fc-label">{row.label}</span>
                 <span className="fc-track">
                   <span className={`fc-bar ${row.tone}`} style={{ width: `${row.value}%` }} />
-                  <span className="fc-chance" style={{ left: `${CHANCE}%` }} />
+                  <span className="fc-chance" style={{ left: `${row.chance}%` }} />
                 </span>
                 <span className="fc-value">{row.value}%</span>
               </li>
@@ -60,7 +66,7 @@ export default function Finding() {
           </ul>
           <p className="fc-key">
             <span className="fc-chance-key" aria-hidden="true" />
-            Guessing the most common answer scores {CHANCE}%
+            Picking a song at random: {PROBE.map((row) => `${row.chance}%`).join(" and ")}
           </p>
         </figure>
       </div>

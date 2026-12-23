@@ -36,7 +36,8 @@ export default function Hero() {
         <dl className="hero-stats">
           <div>
             <dt className="win">26 out of 26</dt>
-            <dd>songs where it called loud or quiet correctly</dd>
+            <dd>songs where it called loud or quiet correctly. The same songs
+              decided when training stopped, so they were not fully unseen</dd>
           </div>
           <div>
             <dt className="fail">0 out of 9</dt>
@@ -45,8 +46,8 @@ export default function Hero() {
           </div>
           <div>
             <dt className="win">85% vs 45%</dt>
-            <dd>accuracy telling loud from quiet, against happy from sad.
-              Guessing scores 36%</dd>
+            <dd>energetic songs whose closest song is also energetic, against the
+              same for peaceful ones. Chance gives 21% and 36%</dd>
           </div>
         </dl>
       </div>

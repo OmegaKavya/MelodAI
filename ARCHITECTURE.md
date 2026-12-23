@@ -58,7 +58,7 @@ React client built by Vite and served as static files from Firebase Hosting; Fas
 The client accepts an MP3, WAV, FLAC or OGG upload, the formats libsndfile decodes from memory. M4A and AAC are refused up front, since they never decoded. It draws the energy curve through the track, the AudioSet classes, the nearest corpus songs, the corpus map with the upload's position, and a three-channel spectrogram on the same time axis as the curve, so a preprocessing fault is visible rather than silent. The map's songs can be reached from the keyboard: one Tab stop, then the arrow keys. A precomputed analysis ships with the bundle (`scripts/bake_sample.py`) so a visitor can see real output without uploading anything.
 
 ### API Layer (`server/main.py`)
-One analysis endpoint, one corpus endpoint and a health check. Every refusal that can be decided from headers or size happens before any audio is read: a rate limit per client address, a body cap, an upload-name check as the part headers arrive, and a bounded queue in front of a single analysis slot. One analysis already peaks near 450 MB on a 512 MB instance, so two overlapping uploads would have been an out-of-memory kill for everyone.
+One analysis endpoint, one corpus endpoint and a health check. Every refusal that can be decided from headers or size happens before any audio is read: a rate limit per visitor (keyed on Cloudflare's `CF-Connecting-IP` on Render, where every request passes through Cloudflare, and on the last `X-Forwarded-For` entry anywhere else), a body cap, a limit of one file and no other form fields, an upload-name check as the part headers arrive, and a bounded queue in front of a single analysis slot. One analysis already peaks near 450 MB on a 512 MB instance, so two overlapping uploads would have been an out-of-memory kill for everyone.
 
 ### Runtime Layer (`melodai/runtime.py`, `melodai/head.py`)
 `Runtime` is loaded once at startup. It holds the YAMNet interpreter, the AudioSet class names, the energy head arrays and the corpus. It embeds a track in fixed 15-second chunks, scores each window with the energy head, ranks the corpus by cosine similarity, and places the upload on the map by interpolating between its five nearest corpus songs. `head.py` is the energy head as arithmetic: a folded BatchNorm, two ReLU layers and a softmax, which is three matrix multiplies, with nothing but NumPy behind it.
@@ -122,8 +122,8 @@ classifier by the headline metric; it is an honest one.
 
 ### What is actually separable
 
-Five architectures across two representations all reach roughly two thirds
-and fail the same way. At that point the question stops being which model
+Five architectures across two representations all reach roughly two thirds.
+At that point the question stops being which model
 and becomes what the data supports, which a projection of the representation
 answers directly.
 
@@ -146,11 +146,16 @@ Silhouette score across the three classes is **0.073**, where 1 is tight and
 well separated and 0 is indistinguishable.
 
 So `energetic` is a real region of the space and the other two are one
-cloud. No classifier reading this representation can separate them, which is
-why every attempt failed identically. A taxonomy sweep agrees: `party`
-against everything else scores **26 of 26** on validation and 105 of 105 on
-training, where always predicting the majority would score 21 of 26 and
-catch none of the five.
+cloud. No classifier tried on this representation has separated them. A
+taxonomy sweep agrees: `party` against everything else scores **26 of 26** on
+validation and 105 of 105 on training, where always predicting the majority
+would score 21 of 26 and catch none of the five.
+
+That 26 of 26 is not from fully unseen songs. `scripts/experiment_taxonomy.py`
+passes the same 26 to Keras as validation data, stops early on their accuracy
+and restores the weights that did best on them, so they also chose the model.
+The deployed head is a separate fit on all 131 songs for a fixed 40 epochs
+(`scripts/build_app_assets.py`) and has no held-out score at all.
 
 The corpus explains it. Mainstream Bollywood occupies a narrow band of
 tempo, instrumentation and production; a party track genuinely leaves that
@@ -246,7 +251,7 @@ One misread song moves the figure by about three points. `scripts/evaluate_song_
 ## 5. Inference Lifecycle
 
 1. The upload is refused before any audio is read if it is over the size cap, has a disallowed name, or arrives while the queue is full or the client is over its rate limit.
-2. `librosa.load` decodes from memory at 22,050 Hz, mono, for at most 90 seconds. A clip under one second is refused.
+2. `librosa.load` decodes from memory at 22,050 Hz, mono, for at most 90 seconds. A clip under one second is refused, and so is a file whose sample rate and channels would unpack to more than ninety seconds of 96 kHz stereo, whatever its size on disk.
 3. The waveform is resampled to 16 kHz for YAMNet.
 4. YAMNet runs in fixed 15-second chunks. Each chunk yields a 1024-dimensional embedding and 521 AudioSet class scores per 0.96-second window. Frames that would straddle a chunk boundary are dropped, not fabricated.
 5. If the mean AudioSet "Music" score is under 0.20 the upload is refused as not music.

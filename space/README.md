@@ -19,6 +19,6 @@ three channel spectrogram the convolutional model was trained on.
 
 Serving runs without TensorFlow. YAMNet is a vendored TFLite build and the
 energy head is three matrix multiplies in NumPy, checked against the original
-Keras model to 1e-7.
+Keras model to 1e-5.
 
 Source and method: https://github.com/OmegaKavya/MelodAI
