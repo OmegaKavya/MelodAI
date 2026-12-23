@@ -24,6 +24,7 @@ from collections import deque
 import anyio
 import librosa
 import numpy as np
+import soundfile as sf
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
@@ -50,6 +51,11 @@ SPECTROGRAM_RATE = 22050
 # numba rather than the audio, so there is nothing to win by cutting further.
 MAX_SECONDS = 90
 MAX_BYTES = 25 * 1024 * 1024
+# Samples held at once while decoding, which the size of the file does not
+# bound: FLAC packs ninety seconds of eight-channel silence at 192 kHz into
+# 0.14 MB, and it unpacks to over 500 MB. This allows ninety seconds of stereo
+# at 96 kHz, or 69 MB; most songs are 48 kHz or less and need half that.
+MAX_DECODED_SAMPLES = MAX_SECONDS * 96000 * 2
 # Read granularity for the upload. Small enough that an oversized body is
 # refused long before it can matter, large enough not to make syscalls the
 # bottleneck.
@@ -182,16 +188,28 @@ def warm():
 def _decode(data: bytes):
     """Decode once, resample twice. Raises on anything librosa cannot read."""
     try:
-        y, sr = librosa.load(io.BytesIO(data), sr=SPECTROGRAM_RATE,
-                             mono=True, duration=MAX_SECONDS)
+        with sf.SoundFile(io.BytesIO(data)) as sound:
+            frames = min(sound.frames, MAX_SECONDS * sound.samplerate)
+            too_dense = frames * sound.channels > MAX_DECODED_SAMPLES
+            if not too_dense:
+                y, sr = librosa.load(sound, sr=SPECTROGRAM_RATE,
+                                     mono=True, duration=MAX_SECONDS)
+                # Refuses samples that are not finite, which a float WAV can
+                # hold, or can overflow to on the way down to this rate.
+                y16 = librosa.resample(y, orig_sr=sr, target_sr=YAMNET_RATE)
     except Exception as error:  # noqa: BLE001 - surfaced to the client as 400
         raise HTTPException(
             status_code=400,
             detail=f"That file could not be decoded. {FORMATS} work.",
         ) from error
+    if too_dense:
+        raise HTTPException(
+            status_code=413,
+            detail="That recording holds more channels or a higher sample rate "
+                   "than this can open. Export it as stereo at 48 kHz.",
+        )
     if len(y) < sr:
         raise HTTPException(status_code=400, detail="That clip is under a second long.")
-    y16 = librosa.resample(y, orig_sr=sr, target_sr=YAMNET_RATE)
     return y.astype(np.float32), y16.astype(np.float32)
 
 
