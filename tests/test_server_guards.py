@@ -5,6 +5,7 @@ any audio is read, which is the property being tested, or meets a stand-in
 for the analysis.
 """
 import asyncio
+import json
 import threading
 import time
 
@@ -309,6 +310,15 @@ def test_a_waiting_upload_holds_no_worker_thread_and_health_still_answers(monkey
     assert sorted(r.status_code for r in results) == [200] * admitted + [503] * extra
     assert max(peak) == 1
     assert main._analysis_admitted == 0
+
+
+def test_the_page_served_here_carries_the_headers_firebase_sends():
+    with open("firebase.json") as handle:
+        rules = json.load(handle)["hosting"]["headers"]
+    expected = next(r["headers"] for r in rules if r["source"] == "**")
+    sent = client.get("/api/health").headers
+    assert {h["key"]: sent.get(h["key"]) for h in expected} == {
+        h["key"]: h["value"] for h in expected}
 
 
 def test_health_answers_with_every_worker_thread_busy():

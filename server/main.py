@@ -28,11 +28,11 @@ import soundfile as sf
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from python_multipart import MultipartParser
 from python_multipart.multipart import parse_options_header
-from starlette.datastructures import UploadFile
+from starlette.datastructures import MutableHeaders, UploadFile
 
 from melodai.runtime import Runtime, pretty_title
 from melodai.spectrogram import hybrid_image
@@ -125,6 +125,32 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+
+class SecurityHeaders:
+    """The headers firebase.json sends, for the copy of the page served here.
+
+    Plain ASGI rather than BaseHTTPMiddleware, which runs the endpoint in a
+    task of its own and so changes how a cancelled request reaches it.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["X-Content-Type-Options"] = "nosniff"
+                headers["X-Frame-Options"] = "DENY"
+                headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+                headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+app.add_middleware(SecurityHeaders)
 
 runtime = None
 
@@ -640,12 +666,5 @@ def _analyse_upload(file):
 DIST = os.path.join(ROOT, "web", "dist")
 
 if os.path.isdir(DIST):
-    app.mount("/assets", StaticFiles(directory=os.path.join(DIST, "assets")), name="assets")
-
-    @app.get("/favicon.svg", include_in_schema=False)
-    def favicon():
-        return FileResponse(os.path.join(DIST, "favicon.svg"))
-
-    @app.get("/", include_in_schema=False)
-    def index():
-        return FileResponse(os.path.join(DIST, "index.html"))
+    # Last, so it only sees paths no API route has taken.
+    app.mount("/", StaticFiles(directory=DIST, html=True), name="client")
