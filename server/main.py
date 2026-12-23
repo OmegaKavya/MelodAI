@@ -14,6 +14,8 @@ import ctypes
 import ctypes.util
 import gc
 import io
+import ipaddress
+import logging
 import os
 import threading
 import time
@@ -35,6 +37,7 @@ from melodai.runtime import Runtime, pretty_title
 from melodai.spectrogram import hybrid_image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+log = logging.getLogger("uvicorn.error")
 
 # YAMNet wants 16 kHz; the spectrogram was trained at 22.05 kHz. Both are
 # taken from the same decode rather than decoding the file twice.
@@ -62,6 +65,12 @@ MAX_BODY_BYTES = MAX_BYTES + 64 * 1024
 # that forgets everything on restart is the correct trade for a free tier.
 RATE_MAX = 10
 RATE_WINDOW = 60.0
+
+# Render puts every web service behind Cloudflare, which sets CF-Connecting-IP
+# to the visitor's address and refuses a request that arrives already carrying
+# one. Anywhere else the header is only what the caller typed, so it is read on
+# Render alone, which sets RENDER in the environment.
+BEHIND_CLOUDFLARE = os.environ.get("RENDER") == "true"
 
 # Checked before decoding. The decoder would reject the rest anyway, but it
 # reads the whole file first, and the message it gives is about codecs rather
@@ -427,29 +436,47 @@ def _audio_only(request: Request):
     return Request(request.scope, receive)
 
 
+def _client_address(request: Request):
+    """Whose allowance this request spends.
+
+    Behind Cloudflare the peer and the last X-Forwarded-For entry are proxies
+    shared by many visitors, so Cloudflare's own header comes first.
+
+    Without it, the RIGHTMOST forwarded entry. Proxies append to that list, so
+    the leftmost is whatever the caller sent: a random one per request evades
+    the limit, and someone else's spends theirs. That holds for one proxy.
+    """
+    candidates = []
+    if BEHIND_CLOUDFLARE:
+        candidates.append(request.headers.get("cf-connecting-ip", ""))
+    candidates.append(",".join(request.headers.getlist("x-forwarded-for")).split(",")[-1])
+    candidates.append(request.client.host if request.client else "")
+
+    for position, candidate in enumerate(candidates):
+        try:
+            address = ipaddress.ip_address(candidate.strip())
+        except ValueError:
+            if BEHIND_CLOUDFLARE and position == 0:
+                log.warning("No usable CF-Connecting-IP: visitors may share one rate limit.")
+            continue
+        if address.version == 6:
+            if address.ipv4_mapped:
+                return str(address.ipv4_mapped)
+            # One home or phone is given a whole /64, so counting single
+            # addresses would hand it a fresh allowance per request.
+            return str(ipaddress.ip_network((address.packed[:8] + bytes(8), 64)))
+        return str(address)
+    return "unknown"
+
+
 def _rate_limit(request: Request):
-    """Per-IP sliding window over the analyse endpoint.
+    """Sliding window over the analyse endpoint, per visitor.
 
     Deliberately not a library. slowapi would be another dependency on an
     install that was cut to 441 MB on purpose, and the whole limiter is
-    fifteen lines. Keyed on the forwarded client address, since the service
-    sits behind Render's proxy and request.client.host is the proxy.
+    fifteen lines.
     """
-    # Take the RIGHTMOST entry, not the leftmost.
-    #
-    # X-Forwarded-For is a list the proxies append to, so the leftmost value is
-    # whatever the caller sent and is trivially forged: a script sending a
-    # random address per request evades the limit entirely, and one sending a
-    # real address can exhaust someone else's allowance on purpose. The last
-    # entry is the one Render's proxy added itself, which is the only part of
-    # the header the client cannot write.
-    #
-    # If the service is ever put behind a second proxy, this needs to skip that
-    # many entries from the right instead.
-    forwarded = [part.strip() for part in
-                 request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
-    client = forwarded[-1] if forwarded else (
-        request.client.host if request.client else "unknown")
+    client = _client_address(request)
 
     now = time.monotonic()
     with _rate_lock:

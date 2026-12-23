@@ -234,6 +234,39 @@ def test_tracked_addresses_are_capped(monkeypatch):
     assert len(main._rate_hits) <= 50
 
 
+def visit(**headers):
+    names = {"cf": "cf-connecting-ip", "xff": "x-forwarded-for"}
+    return client.post("/api/analyse", files={"file": ("x.txt", b"x")},
+                       headers={names[k]: v for k, v in headers.items()}).status_code
+
+
+def test_behind_cloudflare_each_visitor_has_their_own_allowance(monkeypatch):
+    # The last forwarded entry is then a proxy that strangers share. Changing
+    # the forwarded header, or the address within one IPv6 network, must not
+    # buy a second allowance.
+    monkeypatch.setattr(main, "BEHIND_CLOUDFLARE", True)
+    proxy = "172.70.0.1"
+    for i in range(main.RATE_MAX):
+        assert visit(cf="203.0.113.7", xff=f"10.0.0.{i}, {proxy}") == 415
+        assert visit(cf=f"2001:db8:1:2::{i + 1}", xff=proxy) == 415
+    assert visit(cf="203.0.113.7", xff="10.9.9.9") == 429
+    assert visit(cf="2001:db8:1:2:ffff::1", xff=proxy) == 429
+    assert visit(cf="198.51.100.4", xff=proxy) == 415
+    assert visit(cf="2001:db8:1:3::1", xff=proxy) == 415
+
+
+def test_a_forged_address_does_not_evade_the_limit(monkeypatch):
+    # Away from Cloudflare its header is only what the caller sent, and so is
+    # everything in the forwarded list but the last entry. On Render, a value
+    # that is no address falls back to that entry.
+    for behind, forged in ((False, "203.0.113.{}"), (True, "not-an-address-{}")):
+        main._rate_hits.clear()
+        monkeypatch.setattr(main, "BEHIND_CLOUDFLARE", behind)
+        codes = [visit(cf=forged.format(i), xff=f"10.0.0.{i}, 198.51.100.9")
+                 for i in range(main.RATE_MAX + 1)]
+        assert codes == [415] * main.RATE_MAX + [429]
+
+
 def test_a_waiting_upload_holds_no_worker_thread_and_health_still_answers(monkeypatch):
     # Forty queued uploads used to park a worker thread each, and with the
     # pool gone /api/health took thirty seconds. Two threads in all here: one
