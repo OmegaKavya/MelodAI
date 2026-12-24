@@ -114,7 +114,7 @@ export default function App() {
         <p>
           <a href="https://github.com/OmegaKavya/MelodAI">Source and method</a>
           <span aria-hidden="true"> · </span>
-          <a href="https://aggarwalkavya.web.app">More work</a>
+          <a href="https://aggarwalkavya.web.app">More work by Kavya Aggarwal</a>
         </p>
       </footer>
     </>
