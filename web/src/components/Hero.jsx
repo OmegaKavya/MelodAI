@@ -1,4 +1,5 @@
 import React from "react";
+import SiteVideo from "./SiteVideo.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
 import "./Hero.css";
 
@@ -29,6 +30,8 @@ export default function Hero() {
           hears. It is right about energy and wrong about feeling, and this
           page shows you both.
         </p>
+
+        <SiteVideo link />
 
         {/* Three figures a stranger can read without knowing the project.
             The jargon versions ("held out", "k-NN", "arousal vs valence")

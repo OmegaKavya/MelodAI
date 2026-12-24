@@ -56,6 +56,26 @@
   .site-video-open:hover .site-video-title { text-decoration: underline; text-underline-offset: 4px; }
 }
 
+.site-video-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: 44px;
+  margin-top: 0.9rem;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  animation: rise 800ms var(--ease) both;
+  animation-delay: 300ms;
+}
+.site-video-link svg { width: 1.1em; height: 1.1em; color: var(--gold); }
+.site-video-link span { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+.site-video-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
 html:has(.site-video-dialog[open]) { overflow: hidden; }
 
 .site-video-dialog {

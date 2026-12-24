@@ -1,7 +1,13 @@
-import React, { useRef, useState } from "react";
+import React, { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { VIDEO_BASE, siteVideo } from "../siteVideo.js";
 import "./SiteVideo.css";
+
+const PlayMark = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
+  </svg>
+);
 
 // A tall screen this narrow gets the 9:16 cut. A phone on its side does not.
 const PHONE = "(max-width: 640px) and (orientation: portrait)";
@@ -9,11 +15,13 @@ const PHONE = "(max-width: 640px) and (orientation: portrait)";
 // A small poster in the page; the video plays in a dialog over it, as large as
 // the screen allows and without moving anything. The cut is chosen when the
 // visitor presses play and there is no video element before that, so one file
-// is requested.
-export default function SiteVideo() {
+// is requested. `link` draws a line of text in place of the poster, for the top
+// of the page: the poster below the upload box is off the first screen.
+export default function SiteVideo({ link = false }) {
   const { seconds, about } = siteVideo;
   const [cut, setCut] = useState(null);
   const [failed, setFailed] = useState(false);
+  const aboutId = useId();
   const dialogRef = useRef(null);
   const videoRef = useRef(null);
   const tabbed = useRef(false);
@@ -59,33 +67,38 @@ export default function SiteVideo() {
   const close = () => dialogRef.current.close();
 
   return (
-    <section className="site-video">
-      <button type="button" className="site-video-open" onClick={open} aria-haspopup="dialog">
-        <span className="site-video-poster">
-          <img
-            src={`${VIDEO_BASE}/wide.webp`}
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            alt=""
-            onError={(event) => { event.currentTarget.style.visibility = "hidden"; }}
-          />
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
-          </svg>
-        </span>
-        <span>
-          <span className="site-video-title">See what MelodAI does</span>
-          <span className="site-video-length">{seconds} seconds, with music</span>
-        </span>
-      </button>
+    <section className={link ? undefined : "site-video"}>
+      {link ? (
+        <button type="button" className="site-video-link" onClick={open} aria-haspopup="dialog">
+          <PlayMark />
+          <span>Watch how it works</span> ({seconds} seconds)
+        </button>
+      ) : (
+        <button type="button" className="site-video-open" onClick={open} aria-haspopup="dialog">
+          <span className="site-video-poster">
+            <img
+              src={`${VIDEO_BASE}/wide.webp`}
+              width="1280"
+              height="720"
+              loading="lazy"
+              decoding="async"
+              alt=""
+              onError={(event) => { event.currentTarget.style.visibility = "hidden"; }}
+            />
+            <PlayMark />
+          </span>
+          <span>
+            <span className="site-video-title">See what MelodAI does</span>
+            <span className="site-video-length">{seconds} seconds, with music</span>
+          </span>
+        </button>
+      )}
 
       <dialog
         ref={dialogRef}
         className="site-video-dialog"
         aria-label="MelodAI, video"
-        aria-describedby="site-video-about"
+        aria-describedby={aboutId}
         onClose={() => setCut(null)}
         // A press that starts on the video and ends beside it also arrives here
         // as a click on the dialog, so where it started decides.
@@ -96,7 +109,7 @@ export default function SiteVideo() {
           if (event.target === dialogRef.current && pressedOutside.current) close();
         }}
       >
-        <p id="site-video-about" hidden>{about}</p>
+        <p id={aboutId} hidden>{about}</p>
         {cut && (
           <div className="site-video-stage" data-cut={cut}>
             <button type="button" className="site-video-close" onClick={close}>Close</button>
